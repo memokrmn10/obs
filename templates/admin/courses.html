@@ -1,0 +1,185 @@
+﻿{% extends "base.html" %}
+{% from "macros.html" import sidebar with context %}
+{% block title %}Ders Yönetimi{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+  {{ sidebar('admin', 'courses') }}
+
+  <div class="main-content">
+    <header class="topbar">
+      <div>
+        <div class="topbar-title">📖 Ders Yönetimi</div>
+        <div class="topbar-subtitle">Ders ekleme, silme ve akademisyen atama</div>
+      </div>
+      <div class="topbar-actions">
+        <input type="text" id="table-search" class="form-input" placeholder="🔍 Ders ara..." style="width:200px;padding:8px 14px;font-size:13px;">
+        <button class="btn btn-primary btn-sm" data-modal-open="modal-add-course">+ Ders Ekle</button>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <div class="card page-enter">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="icon" style="background:rgba(139,92,246,0.2);">📖</div>
+            Tüm Dersler
+            <span class="badge badge-academic">{{ courses|length }}</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ders Kodu</th>
+                <th>Ders Adı</th>
+                <th>Kredi</th>
+                <th>Dönem</th>
+                <th>Akademisyen</th>
+                <th>Öğrenci</th>
+                <th>İşlem</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in courses %}
+              <tr class="stagger-item">
+                <td>
+                  <span style="font-weight:700;color:var(--accent-purple);font-size:13px;letter-spacing:1px;">{{ c.code }}</span>
+                </td>
+                <td style="font-weight:600;">{{ c.name }}</td>
+                <td>
+                  <span style="background:rgba(139,92,246,0.15);color:var(--accent-purple);padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;">
+                    {{ c.credits }} AKTS
+                  </span>
+                </td>
+                <td style="color:var(--text-secondary);font-size:13px;">{{ c.semester }}</td>
+                <td>
+                  {% if c.academic %}
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <div class="user-avatar avatar-academic" style="width:28px;height:28px;font-size:11px;">
+                        {{ c.academic.user.full_name[0] }}
+                      </div>
+                      <span style="font-size:13px;">{{ c.academic.user.full_name }}</span>
+                    </div>
+                  {% else %}
+                    <span style="color:var(--accent-red);font-size:13px;">⚠ Atanmamış</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <span style="color:var(--accent-cyan);font-weight:700;">{{ c.enrollments|length }}</span>
+                </td>
+                <td style="display:flex;gap:6px;align-items:center;">
+                  <button class="btn btn-secondary btn-sm"
+                    onclick="openAssignModal({{ c.id }}, '{{ c.name }}')"
+                    data-tip="Akademisyen Ata">
+                    🔗 Ata
+                  </button>
+                  <form id="del-course-{{ c.id }}" method="POST" action="{{ url_for('admin.delete_course', course_id=c.id) }}" style="display:inline;">
+                    <button type="button" class="btn btn-danger btn-sm"
+                      onclick="confirmDelete('del-course-{{ c.id }}', '{{ c.name }}')">
+                      🗑
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="7">
+                  <div class="empty-state"><div class="icon">📖</div><p>Henüz ders eklenmemiş</p></div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Course Modal -->
+<div class="modal-overlay" id="modal-add-course">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📖 Yeni Ders Ekle</div>
+      <button class="modal-close" data-modal-close="modal-add-course">✕</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin.add_course') }}">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Ders Kodu</label>
+          <input type="text" name="code" class="form-input" placeholder="BM101" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Kredi (AKTS)</label>
+          <input type="number" name="credits" class="form-input" value="3" min="1" max="10" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Ders Adı</label>
+        <input type="text" name="name" class="form-input" placeholder="Programlamaya Giriş" required>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Dönem</label>
+          <select name="semester" class="form-select">
+            <option value="2024-2025 Güz">2024-2025 Güz</option>
+            <option value="2024-2025 Bahar">2024-2025 Bahar</option>
+            <option value="2025-2026 Güz">2025-2026 Güz</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Akademisyen (İsteğe Bağlı)</label>
+          <select name="academic_id" class="form-select">
+            <option value="">— Seçiniz —</option>
+            {% for a in academics %}
+              <option value="{{ a.id }}">{{ a.user.full_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-modal-close="modal-add-course">İptal</button>
+        <button type="submit" class="btn btn-primary" style="width:auto;">✓ Ekle</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Assign Academic Modal -->
+<div class="modal-overlay" id="modal-assign">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="assign-modal-title">🔗 Akademisyen Ata</div>
+      <button class="modal-close" data-modal-close="modal-assign">✕</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin.assign_course') }}" id="assign-form">
+      <input type="hidden" name="course_id" id="assign-course-id">
+      <div class="form-group">
+        <label class="form-label">Akademisyen Seç</label>
+        <select name="academic_id" class="form-select" required>
+          <option value="">— Atamayı Kaldır —</option>
+          {% for a in academics %}
+            <option value="{{ a.id }}">{{ a.title }} {{ a.user.full_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-modal-close="modal-assign">İptal</button>
+        <button type="submit" class="btn btn-primary" style="width:auto;">✓ Ata</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openAssignModal(courseId, courseName) {
+  document.getElementById('assign-course-id').value = courseId;
+  document.getElementById('assign-modal-title').textContent = '🔗 ' + courseName + ' — Akademisyen Ata';
+  openModal('modal-assign');
+}
+</script>
+{% endblock %}

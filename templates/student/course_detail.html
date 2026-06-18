@@ -1,0 +1,165 @@
+﻿{% extends "base.html" %}
+{% from "macros.html" import sidebar with context %}
+{% block title %}{{ course.name }}{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+  {{ sidebar('student', 'course_' ~ course.id) }}
+
+  <div class="main-content">
+    <header class="topbar">
+      <div>
+        <div class="topbar-title">{{ course.code }} — {{ course.name }}</div>
+        <div class="topbar-subtitle">{{ course.credits }} AKTS | {{ course.semester }}</div>
+      </div>
+      <div class="topbar-actions">
+        <a href="{{ url_for('student.dashboard') }}" class="btn btn-secondary btn-sm">← Panele Dön</a>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;" class="page-enter">
+
+        <!-- Course Info -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <div class="icon" style="background:rgba(139,92,246,0.2);">📖</div>
+              Ders Bilgisi
+            </div>
+          </div>
+          <div class="info-row">
+            <span class="info-label">📋 Ders Kodu</span>
+            <span class="info-value" style="color:var(--accent-purple);font-weight:700;">{{ course.code }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">📝 Ders Adı</span>
+            <span class="info-value">{{ course.name }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">⚡ Kredi</span>
+            <span class="info-value">{{ course.credits }} AKTS</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">📅 Dönem</span>
+            <span class="info-value">{{ course.semester }}</span>
+          </div>
+          {% if course.academic %}
+          <div class="info-row">
+            <span class="info-label">🧑‍🏫 Öğretim Üyesi</span>
+            <span class="info-value">{{ course.academic.title }} {{ course.academic.user.full_name }}</span>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Attendance Card -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <div class="icon" style="background:rgba(16,185,129,0.2);">📅</div>
+              Devamsızlık Durumu
+            </div>
+          </div>
+          {% if attendance %}
+            {% set pct = attendance.get_percentage() %}
+            <div style="text-align:center;padding:20px 0;">
+              <div style="font-size:60px;font-weight:800;
+                color:{% if pct >= 70 %}var(--accent-green){% elif pct >= 60 %}var(--accent-amber){% else %}var(--accent-red){% endif %};">
+                %{{ pct }}
+              </div>
+              <div style="color:var(--text-muted);margin-top:8px;">{{ attendance.attended }} / {{ attendance.total }} ders</div>
+              <div class="progress-wrap" style="margin-top:16px;">
+                <div class="progress-bar {% if pct < 60 %}danger{% elif pct < 70 %}warning{% endif %}"
+                  data-width="{{ pct }}"></div>
+              </div>
+              {% if pct < 70 %}
+              <div style="margin-top:12px;padding:10px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);border-radius:10px;">
+                <span style="color:var(--accent-red);font-size:13px;">⚠ Devamsızlık sınırına yaklaşıyorsunuz!</span>
+              </div>
+              {% elif pct >= 90 %}
+              <div style="margin-top:12px;padding:10px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);border-radius:10px;">
+                <span style="color:var(--accent-green);font-size:13px;">✓ Mükemmel devam oranı!</span>
+              </div>
+              {% endif %}
+            </div>
+          {% else %}
+            <div class="empty-state"><div class="icon">📅</div><p>Devamsızlık kaydı yok</p></div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Grades Breakdown -->
+      <div class="card mt-6 page-enter-delay-1">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="icon" style="background:rgba(6,182,212,0.2);">📊</div>
+            Not Detayları
+          </div>
+          {% if grade %}
+            {% set letter = grade.get_letter_grade() %}
+            <span class="grade-badge grade-{{ letter }}" style="font-size:20px;width:64px;height:38px;">{{ letter }}</span>
+          {% endif %}
+        </div>
+
+        {% if grade %}
+          {% set raw = grade.get_raw_score() %}
+          <div class="score-grid" style="margin-bottom:24px;">
+            {% set grade_items = [
+              ('Vize', grade.vize, '%30', '🎯'),
+              ('Final', grade.final, '%40', '🏆'),
+              ('Proje', grade.proje, '%20', '💻'),
+              ('Sunum', grade.sunum, '%10', '🎤')
+            ] %}
+            {% for label, val, weight, icon in grade_items %}
+            <div style="text-align:center;padding:20px;background:rgba(255,255,255,0.04);border-radius:14px;border:1px solid var(--border-color);">
+              <div style="font-size:20px;margin-bottom:8px;">{{ icon }}</div>
+              <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:10px;">{{ label }}</div>
+              <div style="font-size:42px;font-weight:800;color:{% if val is not none and val >= 80 %}var(--accent-green){% elif val is not none and val >= 60 %}var(--accent-purple){% elif val is not none %}var(--accent-red){% else %}var(--text-muted){% endif %};">
+                {% if val is not none %}{{ val|int }}{% else %}—{% endif %}
+              </div>
+              {% if val is not none %}
+              <div style="margin-top:10px;">
+                <div class="progress-wrap">
+                  <div class="progress-bar {% if val < 60 %}danger{% elif val < 80 %}warning{% endif %}"
+                    data-width="{{ val }}"></div>
+                </div>
+              </div>
+              {% endif %}
+              <div style="font-size:11px;color:var(--accent-purple);font-weight:700;margin-top:8px;">{{ weight }}</div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <!-- Calculated Score -->
+          {% if raw is not none %}
+          <div class="calc-score">
+            <div style="flex:1;">
+              <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Hesaplanan Ham Not</div>
+              <div style="font-size:14px;color:var(--text-secondary);">Vize×0.30 + Final×0.40 + Proje×0.20 + Sunum×0.10</div>
+            </div>
+            <div style="text-align:center;">
+              <div style="font-size:52px;font-weight:800;background:var(--gradient-main);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
+                {{ '%.1f'|format(raw) }}
+              </div>
+            </div>
+            <div style="width:1px;height:60px;background:var(--border-color);"></div>
+            <div style="text-align:center;">
+              <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">HARF NOTU</div>
+              <span class="grade-badge grade-{{ grade.get_letter_grade() }}" style="font-size:24px;width:72px;height:44px;">
+                {{ grade.get_letter_grade() }}
+              </span>
+              <div style="margin-top:8px;font-size:12px;color:var(--text-muted);">Katsayı: {{ grade.get_letter_coeff() }}</div>
+            </div>
+          </div>
+          {% endif %}
+        {% else %}
+          <div class="empty-state">
+            <div class="icon">📊</div>
+            <p>Henüz not girilmemiş.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

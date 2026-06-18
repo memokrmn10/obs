@@ -1,0 +1,75 @@
+{% macro sidebar(role, active_page='dashboard') %}
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <a href="{{ url_for(role + '.dashboard') }}" class="sidebar-logo">
+      <div class="logo-icon">🎓</div>
+      <div class="sidebar-logo-text">
+        <h2>OBS</h2>
+        <span>Bilgi Sistemi</span>
+      </div>
+    </a>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="user-avatar avatar-{{ role }}">
+      {{ current_user.full_name[0] }}
+    </div>
+    <div class="user-info">
+      <strong>{{ current_user.full_name }}</strong>
+      <span>
+        {% if role == 'admin' %}👑 Yönetici
+        {% elif role == 'academic' %}🧑‍🏫 {{ current_user.academic_profile.title if current_user.academic_profile else 'Akademisyen' }}
+        {% else %}📚 Öğrenci
+        {% endif %}
+      </span>
+    </div>
+  </div>
+
+  <div class="sidebar-nav">
+    <div class="nav-section-label">Ana Menü</div>
+
+    {% if role == 'admin' %}
+      <a href="{{ url_for('admin.dashboard') }}" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
+        <span class="nav-icon">🏠</span> Gösterge Paneli
+      </a>
+      <a href="{{ url_for('admin.users') }}" class="nav-item {% if active_page == 'users' %}active{% endif %}">
+        <span class="nav-icon">👥</span> Kullanıcı Yönetimi
+      </a>
+      <a href="{{ url_for('admin.courses') }}" class="nav-item {% if active_page == 'courses' %}active{% endif %}">
+        <span class="nav-icon">📖</span> Ders Yönetimi
+      </a>
+
+    {% elif role == 'academic' %}
+      <a href="{{ url_for('academic.dashboard') }}" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
+        <span class="nav-icon">🏠</span> Gösterge Paneli
+      </a>
+      {% if current_user.academic_profile %}
+        {% for course in current_user.academic_profile.courses %}
+          <a href="{{ url_for('academic.course_students', course_id=course.id) }}" class="nav-item {% if active_page == 'course_' ~ course.id %}active{% endif %}">
+            <span class="nav-icon">📖</span>
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ course.code }}</span>
+          </a>
+        {% endfor %}
+      {% endif %}
+
+    {% elif role == 'student' %}
+      <a href="{{ url_for('student.dashboard') }}" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
+        <span class="nav-icon">🏠</span> Gösterge Paneli
+      </a>
+      {% if current_user.student_profile %}
+        {% for enr in current_user.student_profile.enrollments %}
+          <a href="{{ url_for('student.course_detail', course_id=enr.course.id) }}" class="nav-item {% if active_page == 'course_' ~ enr.course.id %}active{% endif %}">
+            <span class="nav-icon">📘</span>
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ enr.course.code }}</span>
+          </a>
+        {% endfor %}
+      {% endif %}
+    {% endif %}
+
+    <div class="nav-section-label" style="margin-top:16px;">Hesap</div>
+    <a href="{{ url_for('logout') }}" class="nav-item" style="color:var(--accent-red);">
+      <span class="nav-icon">🚪</span> Çıkış Yap
+    </a>
+  </div>
+</nav>
+{% endmacro %}

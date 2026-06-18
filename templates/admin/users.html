@@ -1,0 +1,218 @@
+﻿{% extends "base.html" %}
+{% from "macros.html" import sidebar with context %}
+{% block title %}Kullanıcı Yönetimi{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+  {{ sidebar('admin', 'users') }}
+
+  <div class="main-content">
+    <header class="topbar">
+      <div>
+        <div class="topbar-title">👥 Kullanıcı Yönetimi</div>
+        <div class="topbar-subtitle">Öğrenci ve Akademisyen Listesi</div>
+      </div>
+      <div class="topbar-actions">
+        <input type="text" id="table-search" class="form-input" placeholder="🔍 Kullanıcı ara..." style="width:220px;padding:8px 14px;font-size:13px;">
+        <button class="btn btn-primary btn-sm" data-modal-open="modal-add-user">+ Kullanıcı Ekle</button>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <!-- STUDENTS -->
+      <div class="card page-enter">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="icon" style="background:rgba(16,185,129,0.2);">📚</div>
+            Öğrenciler
+            <span class="badge badge-student">{{ students|length }}</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ad Soyad</th>
+                <th>Kullanıcı Adı</th>
+                <th>Öğrenci No</th>
+                <th>Bölüm</th>
+                <th>E-posta</th>
+                <th>İşlem</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for u in students %}
+              <tr class="stagger-item">
+                <td>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <div class="user-avatar avatar-student" style="width:36px;height:36px;font-size:14px;">{{ u.full_name[0] }}</div>
+                    <span style="font-weight:600;">{{ u.full_name }}</span>
+                  </div>
+                </td>
+                <td><code style="color:var(--accent-purple);">{{ u.username }}</code></td>
+                <td>
+                  {% if u.student_profile %}
+                    <span style="color:var(--accent-cyan);">{{ u.student_profile.student_no }}</span>
+                  {% else %}-{% endif %}
+                </td>
+                <td>
+                  {% if u.student_profile %}{{ u.student_profile.department }}{% else %}-{% endif %}
+                </td>
+                <td style="color:var(--text-secondary);">{{ u.email }}</td>
+                <td>
+                  <form id="del-student-{{ u.id }}" method="POST" action="{{ url_for('admin.delete_user', user_id=u.id) }}" style="display:inline;">
+                    <button type="button" class="btn btn-danger btn-sm"
+                      onclick="confirmDelete('del-student-{{ u.id }}', '{{ u.full_name }}')">
+                      🗑 Sil
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="6">
+                  <div class="empty-state"><div class="icon">📚</div><p>Kayıtlı öğrenci bulunmuyor</p></div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ACADEMICS -->
+      <div class="card mt-6 page-enter-delay-1">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="icon" style="background:rgba(6,182,212,0.2);">🧑‍🏫</div>
+            Akademisyenler
+            <span class="badge badge-academic">{{ academics|length }}</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ad Soyad</th>
+                <th>Kullanıcı Adı</th>
+                <th>Unvan</th>
+                <th>Bölüm</th>
+                <th>Ders Sayısı</th>
+                <th>E-posta</th>
+                <th>İşlem</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for u in academics %}
+              <tr class="stagger-item">
+                <td>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <div class="user-avatar avatar-academic" style="width:36px;height:36px;font-size:14px;">{{ u.full_name[0] }}</div>
+                    <span style="font-weight:600;">{{ u.full_name }}</span>
+                  </div>
+                </td>
+                <td><code style="color:var(--accent-purple);">{{ u.username }}</code></td>
+                <td>
+                  {% if u.academic_profile %}
+                    <span class="badge badge-academic">{{ u.academic_profile.title }}</span>
+                  {% else %}-{% endif %}
+                </td>
+                <td>
+                  {% if u.academic_profile %}{{ u.academic_profile.department }}{% else %}-{% endif %}
+                </td>
+                <td>
+                  {% if u.academic_profile %}
+                    <span style="color:var(--accent-cyan);font-weight:700;">{{ u.academic_profile.courses|length }}</span>
+                  {% else %}0{% endif %}
+                </td>
+                <td style="color:var(--text-secondary);">{{ u.email }}</td>
+                <td>
+                  <form id="del-acad-{{ u.id }}" method="POST" action="{{ url_for('admin.delete_user', user_id=u.id) }}" style="display:inline;">
+                    <button type="button" class="btn btn-danger btn-sm"
+                      onclick="confirmDelete('del-acad-{{ u.id }}', '{{ u.full_name }}')">
+                      🗑 Sil
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="7">
+                  <div class="empty-state"><div class="icon">🧑‍🏫</div><p>Kayıtlı akademisyen bulunmuyor</p></div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add User Modal -->
+<div class="modal-overlay" id="modal-add-user">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">👤 Yeni Kullanıcı Ekle</div>
+      <button class="modal-close" data-modal-close="modal-add-user">✕</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin.add_user') }}">
+      <div class="form-group">
+        <label class="form-label">Kullanıcı Tipi</label>
+        <select name="role" class="form-select" id="add-user-role" required>
+          <option value="student">📚 Öğrenci</option>
+          <option value="academic">🧑‍🏫 Akademisyen</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Ad Soyad</label>
+          <input type="text" name="full_name" class="form-input" placeholder="Ad Soyad" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Kullanıcı Adı</label>
+          <input type="text" name="username" class="form-input" placeholder="kullanici_adi" required>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">E-posta</label>
+          <input type="email" name="email" class="form-input" placeholder="email@obs.edu.tr" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Şifre</label>
+          <input type="password" name="password" class="form-input" placeholder="••••••••" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Bölüm</label>
+        <input type="text" name="department" class="form-input" placeholder="Bilgisayar Mühendisliği" required>
+      </div>
+      <div class="role-specific-field role-field-student">
+        <div class="form-group">
+          <label class="form-label">Öğrenci No</label>
+          <input type="text" name="student_no" class="form-input" placeholder="20210000">
+        </div>
+      </div>
+      <div class="role-specific-field role-field-academic" style="display:none;">
+        <div class="form-group">
+          <label class="form-label">Unvan</label>
+          <select name="title" class="form-select">
+            <option value="Dr.">Dr.</option>
+            <option value="Doç. Dr.">Doç. Dr.</option>
+            <option value="Prof. Dr.">Prof. Dr.</option>
+            <option value="Arş. Gör.">Arş. Gör.</option>
+            <option value="Öğr. Gör.">Öğr. Gör.</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-modal-close="modal-add-user">İptal</button>
+        <button type="submit" class="btn btn-primary" style="width:auto;">✓ Ekle</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

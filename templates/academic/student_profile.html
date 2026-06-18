@@ -1,0 +1,139 @@
+﻿{% extends "base.html" %}
+{% from "macros.html" import sidebar with context %}
+{% block title %}{{ student.user.full_name }} - Öğrenci Profili{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+  {{ sidebar('academic', 'dashboard') }}
+
+  <div class="main-content">
+    <header class="topbar">
+      <div>
+        <div class="topbar-title">👤 Öğrenci Profili</div>
+        <div class="topbar-subtitle">{{ student.user.full_name }} — {{ student.student_no }}</div>
+      </div>
+      <div class="topbar-actions">
+        <a href="javascript:history.back()" class="btn btn-secondary btn-sm">← Geri</a>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <div style="display:grid;grid-template-columns:300px 1fr;gap:24px;" class="page-enter">
+
+        <!-- Profile Card -->
+        <div style="display:flex;flex-direction:column;gap:20px;">
+          <div class="card">
+            <div style="text-align:center;padding:16px 0;">
+              <div class="user-avatar avatar-student"
+                style="width:80px;height:80px;font-size:32px;margin:0 auto 16px;border:3px solid rgba(16,185,129,0.3);">
+                {{ student.user.full_name[0] }}
+              </div>
+              <div style="font-size:20px;font-weight:700;margin-bottom:4px;">{{ student.user.full_name }}</div>
+              <div style="font-size:13px;color:var(--accent-cyan);">{{ student.student_no }}</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">{{ student.department }}</div>
+            </div>
+            <div class="divider"></div>
+            <div class="info-row">
+              <span class="info-label">📧 E-posta</span>
+              <span class="info-value" style="font-size:12px;">{{ student.user.email }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">📚 Ders Sayısı</span>
+              <span class="info-value">{{ course_details|length }}</span>
+            </div>
+          </div>
+
+          <!-- GNO Card -->
+          <div class="card" style="border-color:rgba(139,92,246,0.3);">
+            <div style="text-align:center;">
+              <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:16px;">
+                Genel Not Ortalaması
+              </div>
+              <div class="gno-value" data-counter="{{ gno }}" style="font-size:64px;display:block;">{{ gno }}</div>
+              <div style="margin-top:8px;">
+                <span class="badge {% if gno >= 3.0 %}badge-student{% elif gno >= 2.0 %}badge-academic{% else %}badge-admin{% endif %}" style="font-size:14px;padding:6px 18px;">
+                  {% if gno >= 3.5 %}🏆 Yüksek Onur
+                  {% elif gno >= 3.0 %}⭐ Onur
+                  {% elif gno >= 2.0 %}✓ Başarılı
+                  {% elif gno > 0 %}⚠ Koşullu
+                  {% else %}— Veri Yok{% endif %}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Courses -->
+        <div>
+          <div class="section-title">📖 Aldığı Dersler</div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            {% for item in course_details %}
+            {% set c = item.course %}
+            {% set g = item.grade %}
+            {% set a = item.attendance %}
+            <div class="card stagger-item">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">
+                <div>
+                  <div style="font-size:11px;color:var(--accent-purple);font-weight:700;letter-spacing:2px;margin-bottom:4px;">{{ c.code }}</div>
+                  <div style="font-size:16px;font-weight:700;">{{ c.name }}</div>
+                  <div style="font-size:12px;color:var(--text-muted);">{{ c.credits }} AKTS — {{ c.semester }}</div>
+                </div>
+                <div style="text-align:right;">
+                  {% if g %}
+                    <span class="grade-badge grade-{{ g.get_letter_grade() }}" style="font-size:16px;width:52px;height:32px;">
+                      {{ g.get_letter_grade() }}
+                    </span>
+                    {% set raw = g.get_raw_score() %}
+                    {% if raw is not none %}
+                    <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">{{ '%.1f'|format(raw) }} puan</div>
+                    {% endif %}
+                  {% else %}
+                    <span class="grade-badge grade--">—</span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- Grade breakdown -->
+              {% if g %}
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px;">
+                {% set items = [('Vize', g.vize, '%30'), ('Final', g.final, '%40'), ('Proje', g.proje, '%20'), ('Sunum', g.sunum, '%10')] %}
+                {% for label, val, weight in items %}
+                <div style="text-align:center;padding:10px;background:rgba(255,255,255,0.04);border-radius:10px;border:1px solid var(--border-color);">
+                  <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">{{ label }}</div>
+                  <div style="font-size:18px;font-weight:700;">
+                    {% if val is not none %}{{ val|int }}{% else %}<span style="color:var(--text-muted);">—</span>{% endif %}
+                  </div>
+                  <div style="font-size:10px;color:var(--accent-purple);">{{ weight }}</div>
+                </div>
+                {% endfor %}
+              </div>
+              {% endif %}
+
+              <!-- Attendance -->
+              {% if a %}
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;">
+                <span style="font-size:12px;color:var(--text-muted);">Devam Durumu</span>
+                <div style="display:flex;align-items:center;gap:10px;flex:1;margin:0 16px;">
+                  <div class="progress-wrap" style="flex:1;">
+                    <div class="progress-bar {% if a.get_percentage() < 60 %}danger{% elif a.get_percentage() < 70 %}warning{% endif %}"
+                      data-width="{{ a.get_percentage() }}"></div>
+                  </div>
+                </div>
+                <span class="{% if a.get_percentage() >= 70 %}att-good{% elif a.get_percentage() >= 60 %}att-warn{% else %}att-bad{% endif %}">
+                  %{{ a.get_percentage() }} ({{ a.attended }}/{{ a.total }})
+                </span>
+              </div>
+              {% endif %}
+            </div>
+            {% else %}
+            <div class="card">
+              <div class="empty-state"><div class="icon">📖</div><p>Ders bilgisi yok</p></div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

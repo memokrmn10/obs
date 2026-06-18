@@ -1,0 +1,195 @@
+﻿{% extends "base.html" %}
+{% from "macros.html" import sidebar with context %}
+{% block title %}Admin Paneli{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+  {{ sidebar('admin', 'dashboard') }}
+
+  <div class="main-content">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div>
+        <div class="topbar-title">🏠 Gösterge Paneli</div>
+        <div class="topbar-subtitle">Sistem genel bakışı</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-primary btn-sm" data-modal-open="modal-add-user">+ Kullanıcı Ekle</button>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <!-- Stats -->
+      <div class="stats-grid page-enter">
+        <div class="stat-card purple stagger-item">
+          <div class="stat-icon">👥</div>
+          <div class="stat-value" data-counter="{{ total_students }}">0</div>
+          <div class="stat-label">Toplam Öğrenci</div>
+        </div>
+        <div class="stat-card cyan stagger-item">
+          <div class="stat-icon">🧑‍🏫</div>
+          <div class="stat-value" data-counter="{{ total_academics }}">0</div>
+          <div class="stat-label">Akademisyen</div>
+        </div>
+        <div class="stat-card green stagger-item">
+          <div class="stat-icon">📖</div>
+          <div class="stat-value" data-counter="{{ total_courses }}">0</div>
+          <div class="stat-label">Açık Ders</div>
+        </div>
+        <div class="stat-card amber stagger-item">
+          <div class="stat-icon">🔑</div>
+          <div class="stat-value" data-counter="{{ total_users }}">0</div>
+          <div class="stat-label">Toplam Kullanıcı</div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;" class="page-enter-delay-1">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <div class="icon" style="background:rgba(139,92,246,0.2);">⚡</div>
+              Hızlı İşlemler
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <button class="btn btn-secondary w-full" data-modal-open="modal-add-user">
+              👤 Yeni Kullanıcı Ekle
+            </button>
+            <a href="{{ url_for('admin.users') }}" class="btn btn-secondary w-full">
+              👥 Kullanıcıları Yönet
+            </a>
+            <a href="{{ url_for('admin.courses') }}" class="btn btn-secondary w-full">
+              📖 Dersleri Yönet
+            </a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <div class="icon" style="background:rgba(6,182,212,0.2);">🕐</div>
+              Son Eklenen Kullanıcılar
+            </div>
+          </div>
+          {% if recent_users %}
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              {% for u in recent_users %}
+              <div style="display:flex;align-items:center;gap:10px;padding:10px;background:rgba(255,255,255,0.04);border-radius:10px;">
+                <div class="user-avatar avatar-{{ u.role }}" style="width:36px;height:36px;font-size:14px;">
+                  {{ u.full_name[0] }}
+                </div>
+                <div>
+                  <div style="font-size:14px;font-weight:600;">{{ u.full_name }}</div>
+                  <div style="font-size:11px;color:var(--text-muted);">{{ u.username }}</div>
+                </div>
+                <span class="badge badge-{{ u.role }}" style="margin-left:auto;">
+                  {% if u.role == 'admin' %}👑{% elif u.role == 'academic' %}🧑‍🏫{% else %}📚{% endif %}
+                  {{ u.role }}
+                </span>
+              </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty-state"><div class="icon">👤</div><p>Henüz kullanıcı yok</p></div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- System Info -->
+      <div class="card mt-6 page-enter-delay-2">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="icon" style="background:rgba(16,185,129,0.2);">ℹ️</div>
+            Sistem Bilgisi
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;">
+          <div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">Dönem</div>
+            <div style="font-weight:600;">2024-2025 Güz</div>
+          </div>
+          <div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">Sistem Durumu</div>
+            <div style="color:var(--accent-green);font-weight:600;">🟢 Çalışıyor</div>
+          </div>
+          <div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">Admin</div>
+            <div style="font-weight:600;">{{ current_user.full_name }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add User Modal -->
+<div class="modal-overlay" id="modal-add-user">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">👤 Yeni Kullanıcı Ekle</div>
+      <button class="modal-close" data-modal-close="modal-add-user">✕</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin.add_user') }}">
+      <div class="form-group">
+        <label class="form-label">Kullanıcı Tipi</label>
+        <select name="role" class="form-select" id="add-user-role" required>
+          <option value="student">📚 Öğrenci</option>
+          <option value="academic">🧑‍🏫 Akademisyen</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Ad Soyad</label>
+          <input type="text" name="full_name" class="form-input" placeholder="Ad Soyad" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Kullanıcı Adı</label>
+          <input type="text" name="username" class="form-input" placeholder="kullanici_adi" required>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">E-posta</label>
+          <input type="email" name="email" class="form-input" placeholder="email@obs.edu.tr" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Şifre</label>
+          <input type="password" name="password" class="form-input" placeholder="••••••••" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Bölüm</label>
+        <input type="text" name="department" class="form-input" placeholder="Bilgisayar Mühendisliği" required>
+      </div>
+
+      <!-- Student-specific -->
+      <div class="role-specific-field role-field-student">
+        <div class="form-group">
+          <label class="form-label">Öğrenci No</label>
+          <input type="text" name="student_no" class="form-input" placeholder="20210000">
+        </div>
+      </div>
+
+      <!-- Academic-specific -->
+      <div class="role-specific-field role-field-academic" style="display:none;">
+        <div class="form-group">
+          <label class="form-label">Unvan</label>
+          <select name="title" class="form-select">
+            <option value="Dr.">Dr.</option>
+            <option value="Doç. Dr.">Doç. Dr.</option>
+            <option value="Prof. Dr.">Prof. Dr.</option>
+            <option value="Arş. Gör.">Arş. Gör.</option>
+            <option value="Öğr. Gör.">Öğr. Gör.</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-modal-close="modal-add-user">İptal</button>
+        <button type="submit" class="btn btn-primary" style="width:auto;">✓ Ekle</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Giriş{% endblock %}
+
+{% block body %}
+<div class="login-page">
+  <div class="login-container">
+
+    <!-- Logo -->
+    <div class="login-logo">
+      <div class="logo-icon">🎓</div>
+      <h1>OBS SİSTEMİ</h1>
+      <p>Öğrenci Bilgi Sistemi</p>
+    </div>
+
+    <!-- Login Card -->
+    <div class="login-card">
+      <h2 style="font-size:20px;font-weight:700;margin-bottom:8px;text-align:center;">Hoş Geldiniz</h2>
+      <p style="color:var(--text-muted);font-size:13px;text-align:center;margin-bottom:24px;">Sisteme giriş yapmak için rolünüzü seçin</p>
+
+      <!-- Role Tabs -->
+      <div class="role-tabs" role="tablist">
+        <button class="role-tab active" data-role="admin" id="tab-admin" role="tab" aria-selected="true">
+          <span>👑</span> Admin
+        </button>
+        <button class="role-tab" data-role="academic" id="tab-academic" role="tab" aria-selected="false">
+          <span>🧑‍🏫</span> Akademisyen
+        </button>
+        <button class="role-tab" data-role="student" id="tab-student" role="tab" aria-selected="false">
+          <span>📚</span> Öğrenci
+        </button>
+      </div>
+
+      <form method="POST" action="{{ url_for('login') }}" id="login-form">
+        <input type="hidden" name="role" id="role-input" value="admin">
+
+        <div class="form-group">
+          <label class="form-label" for="username">Kullanıcı Adı</label>
+          <div class="input-icon-wrap">
+            <span class="input-icon">👤</span>
+            <input
+              type="text"
+              name="username"
+              id="username"
+              class="form-input"
+              placeholder="kullanici_adi"
+              autocomplete="username"
+              required
+            >
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Şifre</label>
+          <div class="input-icon-wrap">
+            <span class="input-icon">🔒</span>
+            <input
+              type="password"
+              name="password"
+              id="password"
+              class="form-input"
+              placeholder="••••••••"
+              autocomplete="current-password"
+              required
+            >
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="login-btn" style="margin-top:8px;">
+          <span>Giriş Yap</span>
+          <span>→</span>
+        </button>
+      </form>
+
+      <!-- Demo accounts hint -->
+      <div style="margin-top:24px;padding:16px;background:rgba(255,255,255,0.04);border-radius:12px;border:1px solid var(--border-color);">
+        <p style="font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">
+          Demo Hesaplar
+        </p>
+        <div style="display:grid;gap:6px;">
+          <div style="display:flex;justify-content:space-between;font-size:13px;">
+            <span style="color:var(--accent-amber);">👑 Admin</span>
+            <code style="color:var(--text-secondary);">admin / admin123</code>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;">
+            <span style="color:var(--accent-cyan);">🧑‍🏫 Akademisyen</span>
+            <code style="color:var(--text-secondary);">drcelik / hoca123</code>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;">
+            <span style="color:var(--accent-green);">📚 Öğrenci</span>
+            <code style="color:var(--text-secondary);">std001 / ogrenci123</code>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p style="text-align:center;margin-top:20px;font-size:12px;color:var(--text-muted);">
+      İleri Programlama - Proje 2 &copy; 2024
+    </p>
+  </div>
+</div>
+{% endblock %}

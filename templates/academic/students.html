@@ -1,0 +1,202 @@
+﻿{% extends "base.html" %}
+{% from "macros.html" import sidebar with context %}
+{% block title %}{{ course.name }} - Öğrenci Listesi{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+  {{ sidebar('academic', 'course_' ~ course.id) }}
+
+  <div class="main-content">
+    <header class="topbar">
+      <div>
+        <div class="topbar-title">📋 {{ course.code }} — {{ course.name }}</div>
+        <div class="topbar-subtitle">{{ student_data|length }} öğrenci kayıtlı | {{ course.credits }} AKTS | {{ course.semester }}</div>
+      </div>
+      <div class="topbar-actions">
+        <input type="text" id="table-search" class="form-input" placeholder="🔍 Öğrenci ara..." style="width:200px;padding:8px 14px;font-size:13px;">
+      </div>
+    </header>
+
+    <div class="page-content">
+      <div class="card page-enter">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Öğrenci</th>
+                <th>No</th>
+                <th>Vize</th>
+                <th>Final</th>
+                <th>Proje</th>
+                <th>Sunum</th>
+                <th>Ham Not</th>
+                <th>Harf</th>
+                <th>Devam %</th>
+                <th>İşlem</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in student_data %}
+              {% set s = item.student %}
+              {% set g = item.grade %}
+              {% set a = item.attendance %}
+              <tr class="stagger-item">
+                <td>
+                  <a href="{{ url_for('academic.student_profile', student_id=s.id) }}"
+                    style="display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;">
+                    <div class="user-avatar avatar-student" style="width:36px;height:36px;font-size:14px;">
+                      {{ s.user.full_name[0] }}
+                    </div>
+                    <span style="font-weight:600;color:var(--accent-cyan);">{{ s.user.full_name }}</span>
+                  </a>
+                </td>
+                <td style="color:var(--text-secondary);font-size:13px;">{{ s.student_no }}</td>
+                <td>{% if g and g.vize is not none %}<span style="color:var(--text-primary);font-weight:600;">{{ g.vize|int }}</span>{% else %}<span style="color:var(--text-muted);">—</span>{% endif %}</td>
+                <td>{% if g and g.final is not none %}<span style="color:var(--text-primary);font-weight:600;">{{ g.final|int }}</span>{% else %}<span style="color:var(--text-muted);">—</span>{% endif %}</td>
+                <td>{% if g and g.proje is not none %}<span style="color:var(--text-primary);font-weight:600;">{{ g.proje|int }}</span>{% else %}<span style="color:var(--text-muted);">—</span>{% endif %}</td>
+                <td>{% if g and g.sunum is not none %}<span style="color:var(--text-primary);font-weight:600;">{{ g.sunum|int }}</span>{% else %}<span style="color:var(--text-muted);">—</span>{% endif %}</td>
+                <td>
+                  {% if g %}
+                    {% set raw = g.get_raw_score() %}
+                    {% if raw is not none %}
+                      <span style="font-weight:700;font-size:16px;color:{% if raw >= 80 %}var(--accent-green){% elif raw >= 60 %}var(--accent-purple){% else %}var(--accent-red){% endif %};">
+                        {{ '%.1f'|format(raw) }}
+                      </span>
+                    {% else %}<span style="color:var(--text-muted);">—</span>{% endif %}
+                  {% else %}<span style="color:var(--text-muted);">—</span>{% endif %}
+                </td>
+                <td>
+                  {% if g %}
+                    {% set letter = g.get_letter_grade() %}
+                    <span class="grade-badge grade-{{ letter }}">{{ letter }}</span>
+                  {% else %}
+                    <span class="grade-badge grade--">—</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if a %}
+                    {% set pct = a.get_percentage() %}
+                    <span class="{% if pct >= 70 %}att-good{% elif pct >= 60 %}att-warn{% else %}att-bad{% endif %}">
+                      %{{ pct }}
+                    </span>
+                    <div style="font-size:11px;color:var(--text-muted);">{{ a.attended }}/{{ a.total }}</div>
+                  {% else %}<span style="color:var(--text-muted);">—</span>{% endif %}
+                </td>
+                <td>
+                  <button class="btn btn-secondary btn-sm"
+                    onclick="openGradeModal({{ s.id }}, '{{ s.user.full_name }}',
+                      {{ g.vize if g and g.vize is not none else 'null' }},
+                      {{ g.final if g and g.final is not none else 'null' }},
+                      {{ g.proje if g and g.proje is not none else 'null' }},
+                      {{ g.sunum if g and g.sunum is not none else 'null' }},
+                      {{ a.attended if a else 0 }}, {{ a.total if a else 0 }})">
+                    ✏️ Not Gir
+                  </button>
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="10"><div class="empty-state"><div class="icon">👥</div><p>Bu derse kayıtlı öğrenci yok</p></div></td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Grade Entry Modal -->
+<div class="modal-overlay" id="modal-grade">
+  <div class="modal" style="max-width:580px;">
+    <div class="modal-header">
+      <div class="modal-title">✏️ Not Girişi — <span id="grade-modal-name"></span></div>
+      <button class="modal-close" data-modal-close="modal-grade">✕</button>
+    </div>
+    <form method="POST" action="{{ url_for('academic.save_grades') }}" id="grade-form">
+      <input type="hidden" name="course_id" value="{{ course.id }}">
+      <input type="hidden" name="student_id" id="grade-student-id">
+
+      <div class="score-grid">
+        <div class="score-item">
+          <label>Vize</label>
+          <input type="number" id="inp-vize" name="vize" class="score-input" min="0" max="100" placeholder="0">
+          <div class="score-weight">Ağırlık: %30</div>
+        </div>
+        <div class="score-item">
+          <label>Final</label>
+          <input type="number" id="inp-final" name="final" class="score-input" min="0" max="100" placeholder="0">
+          <div class="score-weight">Ağırlık: %40</div>
+        </div>
+        <div class="score-item">
+          <label>Proje</label>
+          <input type="number" id="inp-proje" name="proje" class="score-input" min="0" max="100" placeholder="0">
+          <div class="score-weight">Ağırlık: %20</div>
+        </div>
+        <div class="score-item">
+          <label>Sunum</label>
+          <input type="number" id="inp-sunum" name="sunum" class="score-input" min="0" max="100" placeholder="0">
+          <div class="score-weight">Ağırlık: %10</div>
+        </div>
+      </div>
+
+      <!-- Calculated Score -->
+      <div class="calc-score">
+        <div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">HAM NOT</div>
+          <div class="calc-score-val" id="calc-score-val">—</div>
+        </div>
+        <div style="font-size:32px;color:var(--text-muted);">→</div>
+        <div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">HARF NOTU</div>
+          <span class="grade-badge grade--" id="calc-letter-val" style="font-size:18px;width:60px;height:36px;">—</span>
+        </div>
+      </div>
+
+      <!-- Attendance -->
+      <div style="margin-top:16px;padding:16px;background:rgba(255,255,255,0.04);border-radius:12px;border:1px solid var(--border-color);">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:12px;">Devamsızlık</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Katıldığı Ders</label>
+            <input type="number" name="attended" id="inp-attended" class="form-input" min="0" placeholder="0">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Toplam Ders</label>
+            <input type="number" name="total" id="inp-total" class="form-input" min="0" placeholder="14">
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-modal-close="modal-grade">İptal</button>
+        <button type="submit" class="btn btn-success" style="width:auto;">💾 Kaydet</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openGradeModal(studentId, studentName, vize, final_, proje, sunum, attended, total) {
+  document.getElementById('grade-student-id').value = studentId;
+  document.getElementById('grade-modal-name').textContent = studentName;
+
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    el.value = (val !== null && val !== undefined) ? val : '';
+  };
+
+  setVal('inp-vize', vize);
+  setVal('inp-final', final_);
+  setVal('inp-proje', proje);
+  setVal('inp-sunum', sunum);
+  setVal('inp-attended', attended);
+  setVal('inp-total', total);
+
+  // Trigger recalculation
+  document.getElementById('inp-vize').dispatchEvent(new Event('input'));
+  openModal('modal-grade');
+}
+</script>
+{% endblock %}
